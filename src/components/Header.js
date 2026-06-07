@@ -12,6 +12,7 @@ function Header({ totalRaised }) {
         <nav className="nav">
           <Link to="/" className="nav-link">Donate</Link>
           <Link to="/dashboard" className="nav-link">Dashboard</Link>
+          <Link to="/pricing" className="nav-link">Pricing</Link>
           <span className="total-raised">Total: ${totalRaised.toFixed(2)}</span>
         </nav>
       </div>

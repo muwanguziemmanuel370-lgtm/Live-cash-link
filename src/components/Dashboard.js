@@ -2,9 +2,16 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import './Dashboard.css';
 
+const PLATFORM_FEE_PERCENTAGE = parseFloat(process.env.REACT_APP_PLATFORM_FEE_PERCENTAGE || 3);
+const PLATFORM_FEE_FIXED = parseFloat(process.env.REACT_APP_PLATFORM_FEE_FIXED || 0.30);
+
 function Dashboard({ donations, totalRaised }) {
   const campaignGoal = parseFloat(process.env.REACT_APP_CAMPAIGN_GOAL) || 10000;
   const progressPercentage = (totalRaised / campaignGoal) * 100;
+
+  // Calculate platform revenue
+  const totalPlatformFees = donations.reduce((sum, donation) => sum + (donation.platformFee || 0), 0);
+  const organizationRevenue = donations.reduce((sum, donation) => sum + (donation.amount || 0), 0);
 
   return (
     <div className="dashboard-container">
@@ -30,18 +37,44 @@ function Dashboard({ donations, totalRaised }) {
 
         <div className="stats-grid">
           <div className="stat-card">
-            <h3>Total Donations</h3>
-            <p className="stat-value">${totalRaised.toFixed(2)}</p>
+            <h3>Organization Revenue</h3>
+            <p className="stat-value">${organizationRevenue.toFixed(2)}</p>
+            <p className="stat-label">Total donations received</p>
+          </div>
+          <div className="stat-card">
+            <h3>Platform Fees Generated</h3>
+            <p className="stat-value platform-revenue">${totalPlatformFees.toFixed(2)}</p>
+            <p className="stat-label">Your earnings</p>
           </div>
           <div className="stat-card">
             <h3>Number of Donors</h3>
             <p className="stat-value">{donations.length}</p>
+            <p className="stat-label">Total supporters</p>
           </div>
           <div className="stat-card">
             <h3>Average Donation</h3>
             <p className="stat-value">
               ${donations.length > 0 ? (totalRaised / donations.length).toFixed(2) : '0.00'}
             </p>
+            <p className="stat-label">Per donor</p>
+          </div>
+        </div>
+
+        <div className="revenue-breakdown">
+          <h2>Revenue Breakdown</h2>
+          <div className="breakdown-chart">
+            <div className="chart-item">
+              <div className="chart-bar organization">
+                <div className="bar-fill" style={{ width: `${(organizationRevenue / (organizationRevenue + totalPlatformFees)) * 100 || 0}%` }}></div>
+              </div>
+              <p>Organization: ${organizationRevenue.toFixed(2)}</p>
+            </div>
+            <div className="chart-item">
+              <div className="chart-bar platform">
+                <div className="bar-fill" style={{ width: `${(totalPlatformFees / (organizationRevenue + totalPlatformFees)) * 100 || 0}%` }}></div>
+              </div>
+              <p>Platform Fees: ${totalPlatformFees.toFixed(2)}</p>
+            </div>
           </div>
         </div>
 
@@ -60,7 +93,18 @@ function Dashboard({ donations, totalRaised }) {
                       {new Date(donation.timestamp).toLocaleDateString()}
                     </p>
                   </div>
-                  <p className="donation-amount">${donation.amount.toFixed(2)}</p>
+                  <div className="donation-amounts">
+                    <div className="amount-detail">
+                      <p className="donation-amount">${donation.amount.toFixed(2)}</p>
+                      <p className="amount-label">Donation</p>
+                    </div>
+                    {donation.platformFee > 0 && (
+                      <div className="amount-detail fee">
+                        <p className="donation-amount">${donation.platformFee.toFixed(2)}</p>
+                        <p className="amount-label">Fee</p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

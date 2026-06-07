@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import PaymentPage from './components/PaymentPage';
 import Dashboard from './components/Dashboard';
+import Pricing from './components/Pricing';
 import Header from './components/Header';
 import './App.css';
 
@@ -27,7 +28,9 @@ function App() {
       donorName: donorInfo.name || 'Anonymous',
       email: donorInfo.email || '',
       timestamp: new Date().toISOString(),
-      message: donorInfo.message || ''
+      message: donorInfo.message || '',
+      platformFee: donorInfo.platformFee || 0,
+      totalCharge: donorInfo.totalCharge || amount
     };
 
     const updatedDonations = [...donations, newDonation];
@@ -45,6 +48,7 @@ function App() {
         <Routes>
           <Route path="/" element={<PaymentPage onDonationSuccess={handleDonationSuccess} />} />
           <Route path="/dashboard" element={<Dashboard donations={donations} totalRaised={totalRaised} />} />
+          <Route path="/pricing" element={<Pricing />} />
         </Routes>
       </div>
     </Router>

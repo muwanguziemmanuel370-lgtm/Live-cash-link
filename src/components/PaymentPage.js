@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import PayPalButton from './PayPalButton';
 import './PaymentPage.css';
 
+const PLATFORM_FEE_PERCENTAGE = parseFloat(process.env.REACT_APP_PLATFORM_FEE_PERCENTAGE || 3);
+const PLATFORM_FEE_FIXED = parseFloat(process.env.REACT_APP_PLATFORM_FEE_FIXED || 0.30);
+
 function PaymentPage({ onDonationSuccess }) {
   const [donationAmount, setDonationAmount] = useState(50);
   const [customAmount, setCustomAmount] = useState('');
@@ -9,6 +12,7 @@ function PaymentPage({ onDonationSuccess }) {
   const [donorEmail, setDonorEmail] = useState('');
   const [donorMessage, setDonorMessage] = useState('');
   const [showPayment, setShowPayment] = useState(false);
+  const [acceptFee, setAcceptFee] = useState(false);
 
   const predefinedAmounts = [10, 25, 50, 100, 250, 500];
 
@@ -25,6 +29,9 @@ function PaymentPage({ onDonationSuccess }) {
   };
 
   const finalAmount = customAmount ? parseFloat(customAmount) : donationAmount;
+  const platformFee = (finalAmount * PLATFORM_FEE_PERCENTAGE) / 100 + PLATFORM_FEE_FIXED;
+  const totalCharge = acceptFee ? finalAmount + platformFee : finalAmount;
+  const organizationReceives = acceptFee ? finalAmount : finalAmount - platformFee;
 
   return (
     <div className="payment-container">
@@ -85,8 +92,47 @@ function PaymentPage({ onDonationSuccess }) {
           />
         </div>
 
-        <div className="payment-summary">
-          <p>Donation Amount: <strong>${finalAmount.toFixed(2)}</strong></p>
+        <div className="payment-breakdown">
+          <h3>Payment Breakdown</h3>
+          <div className="breakdown-row">
+            <span>Donation Amount:</span>
+            <span>${finalAmount.toFixed(2)}</span>
+          </div>
+          <div className="breakdown-row fee-row">
+            <span>Platform Fee ({PLATFORM_FEE_PERCENTAGE}% + ${PLATFORM_FEE_FIXED.toFixed(2)}):</span>
+            <span>${platformFee.toFixed(2)}</span>
+          </div>
+          <div className="breakdown-row highlight">
+            <span><strong>Organization Receives:</strong></span>
+            <span><strong>${organizationReceives.toFixed(2)}</strong></span>
+          </div>
+          {!acceptFee && (
+            <div className="breakdown-row highlight-total">
+              <span><strong>You Pay:</strong></span>
+              <span><strong>${totalCharge.toFixed(2)}</strong></span>
+            </div>
+          )}
+        </div>
+
+        <div className="fee-options">
+          <label className="fee-option">
+            <input
+              type="radio"
+              name="fee"
+              checked={!acceptFee}
+              onChange={() => setAcceptFee(false)}
+            />
+            <span>I'll cover the fees - Organization gets ${finalAmount.toFixed(2)}</span>
+          </label>
+          <label className="fee-option">
+            <input
+              type="radio"
+              name="fee"
+              checked={acceptFee}
+              onChange={() => setAcceptFee(true)}
+            />
+            <span>Add fees to my donation - I'll pay ${(finalAmount + platformFee).toFixed(2)}</span>
+          </label>
         </div>
 
         {!showPayment ? (
@@ -100,12 +146,14 @@ function PaymentPage({ onDonationSuccess }) {
         ) : (
           <div className="paypal-container">
             <PayPalButton
-              amount={finalAmount}
+              amount={totalCharge}
               onSuccess={() => {
                 onDonationSuccess(finalAmount, {
                   name: donorName,
                   email: donorEmail,
-                  message: donorMessage
+                  message: donorMessage,
+                  platformFee: platformFee,
+                  totalCharge: totalCharge
                 });
                 // Reset form
                 setShowPayment(false);
@@ -114,6 +162,7 @@ function PaymentPage({ onDonationSuccess }) {
                 setDonorEmail('');
                 setDonorMessage('');
                 setDonationAmount(50);
+                setAcceptFee(false);
               }}
               onError={() => setShowPayment(false)}
             />
